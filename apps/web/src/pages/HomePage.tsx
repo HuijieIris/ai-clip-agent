@@ -276,7 +276,7 @@ export function HomePage() {
                       </div>
                       <div style={{ fontWeight: 600, fontSize: 15 }}>拖放长视频，或点击选择文件</div>
                       <div className="tiny muted" style={{ marginTop: 5 }}>
-                        支持 MP4 / MOV / MKV / WebM / M4V / AVI · 最大 2GB
+                        支持 MP4 / MOV / MKV / WebM / M4V / AVI · 单文件上限 2GB，实际大小受服务器可用空间限制
                       </div>
                     </>
                   )}

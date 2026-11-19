@@ -224,7 +224,7 @@ export function ImportPage() {
                       <div style={{ fontWeight: 600, fontSize: 14.5 }}>拖放长视频到这里</div>
                       <div className="sm muted">或点击选择本地文件</div>
                       <div className="tiny muted" style={{ marginTop: 4 }}>
-                        支持 MP4 / MOV / MKV / WebM · 最大 2GB
+                        支持 MP4 / MOV / MKV / WebM · 单文件上限 2GB，实际大小受服务器可用空间限制
                       </div>
                     </>
                   )}

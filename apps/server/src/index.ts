@@ -14,6 +14,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { serveStatic } from 'hono/bun'
 import { writeFileSync, existsSync, unlinkSync, readdirSync, statSync } from 'node:fs'
+import { statfsSync, openSync, writeSync, closeSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { projects, templates, exports_, assets, uid, transaction, UPLOAD_DIR, OUTPUT_DIR, DATA_DIR } from './store'
 import { probe, ffmpegAvailable, extractAudio, grabFrame, renderClip } from './ffmpeg'
@@ -26,6 +27,12 @@ import type {
   Project, FrameTemplate, Clip, ExportJob, AnalysisTask, TranscriptSegment, SubtitleCue, ClipCover,
 } from './types'
 
+// Multipart files cannot be resumed after a process restart.
+for (const name of readdirSync(UPLOAD_DIR)) {
+  if (/^tmp_[a-f0-9]+\.part$/.test(name)) {
+    try { unlinkSync(join(UPLOAD_DIR, name)) } catch (error) { console.error('Failed to clean interrupted upload', name, error) }
+  }
+}
 const app = new Hono()
 app.onError((error,c)=>{if(error instanceof EditError)return c.json({error:error.message},error.status as 400|404|409);console.error(error);return c.json({error:'处理失败，请查看服务日志'},500)})
 app.get('/api/channels',c=>c.json(CHANNELS))
@@ -110,8 +117,13 @@ async function streamMultipartToFile(
   if (!req.body) return { ok: false, error: '请求体为空' }
 
   const reader = req.body.getReader()
-  const file = Bun.file(destPath)
-  const writer = file.writer()
+  const descriptor = openSync(destPath, 'w')
+  const writeChunk = (chunk: Uint8Array) => {
+    if (size + chunk.length > maxBytes) throw new Error('文件超过当前可用上传空间，请压缩视频或扩容存储')
+    let offset = 0
+    while (offset < chunk.length) offset += writeSync(descriptor, chunk, offset, chunk.length - offset)
+    size += chunk.length
+  }
   let state: 'preamble' | 'headers' | 'body' = 'preamble'
   let buf = new Uint8Array(0)
   let size = 0
@@ -156,21 +168,17 @@ async function streamMultipartToFile(
             // 写掉 boundary 之前的内容，去掉尾部 CRLF
             const chunk = buf.slice(0, Math.max(0, bi - 2))
             if (chunk.length) {
-              writer.write(chunk)
-              size += chunk.length
+              writeChunk(chunk)
             }
-            await writer.end()
             return { ok: true, filename, size }
           }
           // 保留 boundary.length+4 字节尾部以防截断
           const keep = boundaryBytes.length + 4
           if (buf.length > keep) {
             const chunk = buf.slice(0, buf.length - keep)
-            writer.write(chunk)
-            size += chunk.length
+            writeChunk(chunk)
             if (size > maxBytes) {
-              await writer.end()
-              return { ok: false, error: '文件超过 2GB 上限' }
+                return { ok: false, error: '文件超过 2GB 上限' }
             }
             buf = buf.slice(buf.length - keep)
           }
@@ -178,11 +186,13 @@ async function streamMultipartToFile(
       }
       if (done) break
     }
-    await writer.end()
     return { ok: false, error: '上传数据不完整' }
   } catch (e: any) {
-    try { await writer.end() } catch {}
-    return { ok: false, error: `写入失败：${e?.message ?? e}` }
+    return { ok: false, error: e?.code === 'ENOSPC' ? '服务器存储空间不足，请压缩视频或扩容存储后重试' : `写入失败：${e?.message ?? e}` }
+  } finally {
+    closeSync(descriptor)
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 }
 
@@ -190,7 +200,14 @@ async function streamMultipartToFile(
 app.post('/api/upload/video', async (c) => {
   const tmpName = `${uid('tmp_')}.part`
   const tmpPath = join(UPLOAD_DIR, tmpName)
-  const r = await streamMultipartToFile(c.req.raw, tmpPath)
+  const disk = statfsSync(UPLOAD_DIR)
+  const reserve = 64 * 1024 ** 2
+  const maxUpload = Math.min(2 * 1024 ** 3, Math.floor((disk.bavail * disk.bsize - reserve) / 3))
+  if (maxUpload < 1024 ** 2) return c.json({ error: '服务器存储空间不足，请扩容或清理存储后重试' }, 507)
+  const length = Number(c.req.header('content-length'))
+  if (length && length > maxUpload + 1024 ** 2)
+    return c.json({ error: `当前空间最多可上传约 ${Math.floor(maxUpload / 1024 ** 2)}MB，需为处理和导出预留空间，请压缩视频或扩容存储` }, 413)
+  const r = await streamMultipartToFile(c.req.raw, tmpPath, maxUpload)
   if (!r.ok) {
     if (existsSync(tmpPath)) unlinkSync(tmpPath)
     return c.json({ error: r.error }, 400)
