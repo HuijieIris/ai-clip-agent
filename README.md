@@ -1,8 +1,24 @@
+<div align="center">
+
 # AI 智能切片
+
+**两小时的素材，切成十条能发的片子。**
+
+AI 听完全片挑出高光，你在四轨时间轴上收尾。包框、字幕、封面烧进画面，成片真的由 ffmpeg 渲出来。
+
+![Bun](https://img.shields.io/badge/Bun-1.4-000?logo=bun&logoColor=fff)
+![React](https://img.shields.io/badge/React-18-087ea4?logo=react&logoColor=fff)
+![Hono](https://img.shields.io/badge/Hono-API-E36002?logo=hono&logoColor=fff)
+![FFmpeg](https://img.shields.io/badge/ffmpeg-render-007808?logo=ffmpeg&logoColor=fff)
+![SQLite](https://img.shields.io/badge/SQLite-store-003B57?logo=sqlite&logoColor=fff)
+
+</div>
 
 长视频 → AI 高光识别 → 人工精修 → 固定包框适配 → 批量导出 MP4。
 
-深色创作工作台（黑底 + 荧光绿），6 页主流程，真实 ffmpeg 渲染。
+深色工作台，黑底配荧光绿。六页主流程，每页都留着中间产物，随时能退回去重做。高光理由精确到时间戳，字幕随裁剪一起平移，包框与封面按模板渲染进画面。字幕用 Canvas 生成透明 PNG 再叠加，所以没有 libass 的 ffmpeg 也能烧录。
+
+[产品文档总索引](docs/README.md)
 
 ---
 
@@ -16,7 +32,7 @@ cd ../server && bun install
 cd ../.. && bun run dev           # 同时启动 web(5180) + api(8788)
 ```
 
-打开 http://localhost:5180
+终端会打印本地地址，用浏览器打开即可。
 
 ### 依赖
 
