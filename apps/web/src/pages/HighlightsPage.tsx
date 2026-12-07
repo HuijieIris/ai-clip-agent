@@ -383,6 +383,7 @@ export function HighlightsPage() {
                     <div className="row tiny muted mono" style={{ gap: 10, marginTop: 3 }}>
                       <span className="row" style={{ gap: 4 }}><IconClock size={11} />{ms(h.start)} → {ms(h.end)}</span>
                       <span>·</span>
+                      {h.details?.reviewFlags.includes('duration_fallback') && <Badge>时长备选</Badge>}
                       <span>时长 {((h.end - h.start) / 1000).toFixed(1)}s</span>
                     </div>
                     <div

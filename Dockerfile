@@ -10,6 +10,7 @@ COPY apps/server/package.json apps/server/bun.lock ./apps/server/
 RUN cd apps/server && bun install --frozen-lockfile --production
 COPY packages/shared ./packages/shared
 COPY apps/server/src ./apps/server/src
+COPY docs/bgm-prompts.md ./docs/bgm-prompts.md
 ENV NODE_ENV=production
 ENV PORT=8788
 ENV APP_DATA_DIR=/data

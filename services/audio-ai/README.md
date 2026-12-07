@@ -30,3 +30,5 @@ bun apps/server/scripts/import-music.ts --reindex-existing
 Python 分析接口使用秒，站内曲库和播放器使用毫秒。基础分析用 Essentia 提取 BPM 和调性，librosa 负责 BPM 回退和能量统计。情绪和风格由本地 CLAP 在有限的标签集合中估计。未配置或无法加载 CLAP 时，这两组标签为空。副歌定位尝试 pychorus，长于 180 秒、短于 30 秒或定位失败时使用最高能量区间。分析最多解码前 10 分钟，原文件时长由 ffprobe 取得。音频向量使用解码范围内居中的 10 秒。
 
 曲库接口位于 `/api/music/library`，支持 `q`、`source`、`tag` 查询参数。已保存配乐可通过 `GET /api/music/library/:id` 按 ID 读取。对 `/api/music/library/:id` 使用 PATCH 编辑 `hot_score`（0–100）和 `trend_tags`，使用 DELETE 隐藏曲目并清除索引。已入库文件保留供历史成片渲染。若索引服务离线，重复 DELETE 可重试索引删除。手动热度不代表平台流量。
+
+阶段 2 用 `/embed/text` 和 `POST /index/search` 做同一模型的向量检索。检索请求接受 `embedding`、`model_id`、`limit`（1–20），返回曲目 ID 与余弦相似度。模型或维度不匹配时返回 409，Node 会退回规则选歌。单个请求将在实际可用的向量和曲库记录上筛选。

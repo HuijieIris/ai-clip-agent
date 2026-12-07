@@ -7,4 +7,5 @@
 **/.env.*
 apps/server/data
 **/.DS_Store
-docs
+docs/*
+!docs/bgm-prompts.md

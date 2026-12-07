@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.1.0",
+    "ajv": "^8.20.0",
     "hono": "^4.6.14"
   },
   "devDependencies": {

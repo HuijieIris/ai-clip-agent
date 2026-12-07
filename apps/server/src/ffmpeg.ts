@@ -154,7 +154,7 @@ export async function renderClip(opts: RenderOptions): Promise<{ ok: boolean; me
   const { canvasW: W, canvasH: H, viewport: rawViewport } = opts
   const vp=opts.fit==='contain'?{...rawViewport,width:Math.max(2,Math.floor(rawViewport.width/2)*2),height:Math.max(2,Math.floor(rawViewport.height/2)*2)}:rawViewport
 
-  const args: string[] = ['-y', '-ss', String(sourceStart / 1000), '-t', String(sourceDuration), '-i', input]
+  const args: string[] = ['-y', '-ss', String(sourceStart / 1000), '-t', String(sourceDuration), '-threads', '2', '-i', input]
 
   let layerInputIndex = 1
   const extraInputs: string[] = []
@@ -288,7 +288,7 @@ export async function renderClip(opts: RenderOptions): Promise<{ ok: boolean; me
   if(audioOut)args.push('-map',audioOut)
   args.push('-t', String(durSec), '-filter_complex_threads', '1')
   args.push('-shortest')
-  args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '128k')
+  args.push('-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '23', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '128k')
   args.push('-progress', 'pipe:1', output)
 
   return new Promise((resolve) => {
@@ -304,10 +304,10 @@ export async function renderClip(opts: RenderOptions): Promise<{ ok: boolean; me
       }
     })
     p.stderr.on('data', (d) => (err += d.toString()))
-    p.on('close', (code) => {
+    p.on('close', (code, signal) => {
       clearTimeout(timeout)
       if (code === 0) resolve({ ok: true, message: 'ok' })
-      else resolve({ ok: false, message: err.slice(-1200) })
+      else resolve({ ok: false, message: signal ? `FFmpeg 被信号 ${signal} 终止` : err.slice(-1200) })
     })
     p.on('error', (e) => {clearTimeout(timeout);resolve({ ok: false, message: String(e) })})
   })

@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field, FiniteFloat
 
 from analysis import analyze, decode, embed
-from index import update
+from index import search, update
 
 app = FastAPI()
 audio_lock = Lock()
@@ -88,3 +88,15 @@ def index_track(track_id: str, request: IndexRequest):
 def delete_track(track_id: str):
     update(track_id)
     return Response(status_code=204)
+
+
+class SearchRequest(IndexRequest):
+    limit: int = Field(default=20, ge=1, le=20)
+
+
+@app.post("/index/search")
+def search_index(request: SearchRequest):
+    try:
+        return search(request.embedding, request.model_id, request.limit)
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error

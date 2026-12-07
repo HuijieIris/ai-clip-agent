@@ -52,3 +52,25 @@ def update(track_id: str, embedding=None, model_id=None):
             finally:
                 Path(temporary.name).unlink(missing_ok=True)
         return datetime.now(timezone.utc).isoformat()
+
+
+def search(embedding, model_id: str, limit: int):
+    with LOCK:
+        file = INDEX_DIR / "tracks.npz"
+        if not file.exists():
+            return []
+        with np.load(file, allow_pickle=False) as saved:
+            index = faiss.deserialize_index(saved["index"])
+            ids = saved["ids"].tolist()
+            saved_model = str(saved["model_id"].item())
+        if not ids:
+            return []
+        vector = np.asarray([embedding], dtype=np.float32)
+        norm = float(np.linalg.norm(vector))
+        if saved_model != model_id or index.d != vector.shape[1]:
+            raise ValueError("CLAP model or dimension does not match index")
+        if not np.isfinite(norm) or norm < 1e-8:
+            raise ValueError("Embedding must have a finite non-zero norm")
+        scores, positions = index.search(vector / norm, min(limit, len(ids)))
+        return [{"id": ids[position], "similarity": float(score)}
+                for score, position in zip(scores[0], positions[0]) if position >= 0]

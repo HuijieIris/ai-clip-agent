@@ -165,7 +165,7 @@ export async function recommendHighlights(segments:TranscriptSegment[], opts:Rec
             const input={candidates:batch,globalCandidates:candidates.map(c=>({id:c.id,title:c.title,reason:c.reason})),requiredCandidateIds:[candidate.id],segments:withTranslation(nearby),profile:opts.profile||null,minDuration:opts.minDuration,maxDuration:opts.maxDuration,audio:[[candidate.id,audioMap.get(candidate.id)]],topics:topics.slice(0,80)}
             let checked=await model.ask('global_review',REVIEW+' 本次只返回candidates中的这一条，理由尽量简短，维度理由每项不超过30字。',input,value=>parseReview(value,batch,nearby),reviewSignal)
             if(checked.some(r=>r.decision==='needs_boundary_repair'||(r.decision==='accept'&&!validRange(bounds(r.startSegmentId,r.endSegmentId,segments).start,bounds(r.startSegmentId,r.endSegmentId,segments).end,opts.minDuration,opts.maxDuration,opts.missingRanges)))){
-              checked=await model.ask('boundary_repair',REVIEW+' 本次为最后一次边界修复，仍不符合时长/语义条件必须reject。',{...input,priorReviews:checked,missingRanges:opts.missingRanges||[]},value=>parseReview(value,batch,nearby),reviewSignal)
+              checked=await model.ask('boundary_repair',REVIEW+' 优先修复至目标时长。若无法达到时长但该片段语义完整、值得推荐，保留真实切点并返回 accept。语义不完整才拒绝。',{...input,priorReviews:checked,missingRanges:opts.missingRanges||[]},value=>parseReview(value,batch,nearby),reviewSignal)
             }
             reviewSignal.throwIfAborted()
             reviews.push(...checked)
@@ -182,7 +182,7 @@ export async function recommendHighlights(segments:TranscriptSegment[], opts:Rec
       if(!reviews.length)throw new Error('所有候选的模型复评输出均未通过校验，请重试高光分析；原文、译文和候选已保留')
       for(const r of reviews){
         const b=bounds(r.startSegmentId,r.endSegmentId,segments),finalScore=score(r.dimensions)
-        if(r.decision!=='accept'||r.duplicateOf||!validRange(b.start,b.end,opts.minDuration,opts.maxDuration,opts.missingRanges)||finalScore<70||r.dimensions.semantic_completeness.score<4||r.dimensions.evidence_fidelity.score<3){run.rejectionReasons.push(`${r.candidateId}：${r.rejectionReason||'未通过完整性、时长、去重或评分门槛'}`);continue}
+        if(r.decision!=='accept'||r.duplicateOf||!validRange(b.start,b.end,1,Infinity,opts.missingRanges)||finalScore<70||r.dimensions.semantic_completeness.score<4||r.dimensions.evidence_fidelity.score<3){run.rejectionReasons.push(`${r.candidateId}：${r.rejectionReason||'未通过完整性、时长、去重或评分门槛'}`);continue}
         const c=candidates.find(c=>c.id===r.candidateId)!
         const audio=audioMap.get(c.id)!
         // 修复后原音频检查只覆盖旧边界，不能标为新边界已复听。
@@ -195,11 +195,18 @@ export async function recommendHighlights(segments:TranscriptSegment[], opts:Rec
       }
     }
     const highlights:Highlight[]=[]
-    for(const h of accepted.sort((a,b)=>b.score-a.score)){
+    const matching = accepted.filter(h => validRange(h.start, h.end, opts.minDuration, opts.maxDuration))
+    const fallback = matching.length === 0 && accepted.length > 0
+    const pool = fallback ? accepted : matching
+    if (fallback) {
+      run.warnings.push(`没有候选符合 ${opts.minDuration / 1000}–${opts.maxDuration / 1000} 秒的设定，已展示通过质量复评的备选片段。`)
+      for (const h of pool) h.details?.reviewFlags.push('duration_fallback')
+    }
+    for(const h of pool.sort((a,b)=>b.score-a.score)){
       if(highlights.some(p=>Math.max(0,Math.min(p.end,h.end)-Math.max(p.start,h.start))/Math.min(p.end-p.start,h.end-h.start)>0.6)){run.rejectionReasons.push(`${h.id}：强重叠候选已去重`);continue}
       if(highlights.length<opts.count)highlights.push(h)
     }
-    if(highlights.length<opts.count)run.warnings.push(`目标${opts.count}条，实际${highlights.length}条；未为凑数降低质量或时长要求`)
+    if(highlights.length<opts.count)run.warnings.push(`目标${opts.count}条，实际${highlights.length}条；所有推荐均通过质量校验`)
     run.actualCount=highlights.length;run.status='completed';run.finishedAt=Date.now();update('高光分析完成')
     return {highlights,source:'cloud' as const,run,translations}
   }catch(error){run.status=userSignal?.aborted?'cancelled':'failed';run.finishedAt=Date.now();run.warnings.push(error instanceof Error?error.message:'高光分析失败');run.searches=search.results;deps.onUpdate?.(run);throw error}

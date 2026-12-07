@@ -51,7 +51,7 @@ describe('双语高光工作流（隔离模型，不代表真实模型效果）'
   expect(result.highlights[0].details?.transcriptZh).toContain('没有降价')
   expect(result.highlights[0].details?.dimensions.audience_fit.score).toBe(3)
   expect(result.highlights[0].details?.audio.status).toBe('unavailable')
-  expect(result.run.warnings.join()).toContain('未为凑数')
+  expect(result.run.warnings.join()).toContain('所有推荐均通过质量校验')
  })
  test('中文不额外翻译；空候选是成功业务结果',async()=>{
   const {model,stages}=fakeModel(chinese,{empty:true})
@@ -157,9 +157,12 @@ describe('双语高光工作流（隔离模型，不代表真实模型效果）'
   await expect(recommendHighlights(chinese,{...opts,signal:controller.signal},{model})).rejects.toThrow()
   expect(stages).toHaveLength(0)
  })
- test('短于最短时长不静默放宽',async()=>{
+ test('没有符合时长的候选时，标注并保留通过复评的备选',async()=>{
   const {model}=fakeModel(chinese)
-  expect((await recommendHighlights(chinese,{...opts,minDuration:45000,maxDuration:60000},{model})).highlights).toHaveLength(0)
+  const result = await recommendHighlights(chinese,{...opts,minDuration:45000,maxDuration:60000},{model})
+  expect(result.highlights).toHaveLength(1)
+  expect(result.highlights[0].details?.reviewFlags).toContain('duration_fallback')
+  expect(result.run.warnings.join()).toContain('45–60 秒')
  })
 })
 

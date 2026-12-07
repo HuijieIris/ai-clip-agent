@@ -648,65 +648,6 @@ export function EditorPage() {
                   if (v) v.currentTime = abs / 1000
                 }}
               />
-              <div style={{ marginTop: 8 }}>
-                <TrackRow label="字幕轨">
-                  {clip.subtitles.map((c) => (
-                    <div
-                      key={c.id}
-                      title={c.text}
-                      style={{
-                        position: 'absolute',
-                        left: `${(c.start / clipDur) * 100}%`,
-                        width: `${((c.end - c.start) / clipDur) * 100}%`,
-                        top: 3,
-                        bottom: 3,
-                        background: 'rgba(85,214,156,.28)',
-                        borderRadius: 3,
-                        minWidth: 2,
-                      }}
-                    />
-                  ))}
-                </TrackRow>
-                <TrackRow label="替换画面">
-                  {clip.replacements.map((r) => (
-                    <div
-                      key={r.id}
-                      title={`${r.assetName}（${r.keepAudio ? '保留原声' : '静音'}）`}
-                      style={{
-                        position: 'absolute',
-                        left: `${(r.start / clipDur) * 100}%`,
-                        width: `${((r.end - r.start) / clipDur) * 100}%`,
-                        top: 3,
-                        bottom: 3,
-                        background: 'rgba(201,255,77,.3)',
-                        borderRadius: 3,
-                        minWidth: 2,
-                      }}
-                    />
-                  ))}
-                </TrackRow>
-                <TrackRow label="原视频">
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 3,
-                      background: 'rgba(169,178,192,.18)',
-                      borderRadius: 3,
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: `${(curMs / clipDur) * 100}%`,
-                      top: 0,
-                      bottom: 0,
-                      width: 1.5,
-                      background: '#fff',
-                      zIndex: 3,
-                    }}
-                  />
-                </TrackRow>
-              </div>
             </div>
 
             {/* 分镜缩略图条 */}
@@ -868,29 +809,6 @@ export function EditorPage() {
         />
       )}
     </AppShell>
-  )
-}
-
-function TrackRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="row" style={{ gap: 8, marginBottom: 4 }}>
-      <span className="tiny muted" style={{ width: 52, flexShrink: 0 }}>
-        {label}
-      </span>
-      <div
-        style={{
-          flex: 1,
-          height: 20,
-          background: 'var(--bg-app)',
-          borderRadius: 4,
-          position: 'relative',
-          overflow: 'hidden',
-          border: '1px solid var(--border-soft)',
-        }}
-      >
-        {children}
-      </div>
-    </div>
   )
 }
 

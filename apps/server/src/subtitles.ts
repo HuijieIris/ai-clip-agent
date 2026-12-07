@@ -301,7 +301,7 @@ export function textFont(font: 'sans' | 'serif' | 'shuhei' = 'sans') {
   if (font === 'shuhei') {
     if (!GlobalFonts.has('ClipShuhei')) {
       const path = process.env.TITLE_FONT_PATH || join(homedir(), 'Library/Fonts/阿里妈妈数黑体.ttf')
-      if (!existsSync(path) || !GlobalFonts.registerFromPath(path, 'ClipShuhei')) throw new Error('未安装阿里妈妈数黑体，请设置 TITLE_FONT_PATH')
+      if (!existsSync(path) || !GlobalFonts.registerFromPath(path, 'ClipShuhei')) return fontFamily()
     }
     return 'ClipShuhei'
   }
@@ -321,8 +321,8 @@ export function textFont(font: 'sans' | 'serif' | 'shuhei' = 'sans') {
   return fontFamily()
 }
 export function availableTextFonts() {
-  const list = [{ id: 'sans', name: '系统黑体（macOS 苹方）' }]
-  try { textFont('shuhei'); list.push({id:'shuhei',name:'阿里妈妈数黑体'}) } catch {}
+  const list = [{ id: 'sans', name: '系统中文黑体' }]
+  if (textFont('shuhei') === 'ClipShuhei') list.push({ id: 'shuhei', name: '阿里妈妈数黑体' })
   try {
     textFont('serif')
     list.push({ id: 'serif', name: '系统中文宋体' })
