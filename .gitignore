@@ -18,3 +18,10 @@ apps/server/data/backups/
 
 # macOS metadata
 .DS_Store
+
+# Local BGM assets and model index
+/data/music_library/
+/data/music_index/
+/data/music_models/
+/services/audio-ai/.venv/
+/services/audio-ai/__pycache__/

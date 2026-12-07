@@ -33,16 +33,29 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
  useEffect(()=>{
   let active=true
   void json('/api/music/library').then(tracks=>{
-   if(active){setLibrary(tracks);onLibrary(tracks)}
+   if(active)setLibrary(tracks)
   }).catch(e=>{if(active)setError(e.message)})
   return()=>{active=false;request.current++;requested.current=false}
  },[pid,cid])
+ const [savedTrack, setSavedTrack] = useState<MusicTrack>()
+ const trackId = value?.trackId
+ useEffect(() => {
+  if (!trackId || library.some(track => track.id === trackId)) return
+  let active = true
+  void json(`/api/music/library/${encodeURIComponent(trackId)}`).then((track: MusicTrack) => {
+   if (active) setSavedTrack(track)
+  }).catch(() => {})
+  return () => { active = false }
+ }, [trackId, library])
+ const selected = library.find(track => track.id === trackId) ?? (savedTrack?.id === trackId ? savedTrack : undefined)
+ useEffect(() => {
+  onLibrary(selected && !library.some(track => track.id === selected.id) ? [...library, selected] : library)
+ }, [library, selected, onLibrary])
  useEffect(()=>{
   if(visible && !requested.current)void load()
   if(!visible)audio.current?.pause()
  },[visible])
  const patch=(patch:Partial<BgmSettings>)=>{if(value)onChange({...value,...patch})}
- const selected=library.find(track=>track.id===value?.trackId)
  const recommendedTracks = recommend?.tracks ?? []
  const tracks = tab==='ai' ? recommendedTracks : library
  const toggleAudition = (track:MusicTrack) => {
@@ -79,7 +92,6 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
     const track=await json('/api/music/upload',{method:'POST',body:form})
     const updated=[...library,track]
     setLibrary(updated)
-    onLibrary(updated)
     choose(track)
    } catch(e){setError((e as Error).message)}
   }}/></label>}
