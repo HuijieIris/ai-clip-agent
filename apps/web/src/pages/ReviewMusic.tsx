@@ -1,28 +1,42 @@
 import {useEffect,useId,useRef,useState, type ReactNode} from 'react'
 import { ms } from '../lib/time'
-import type {BgmSettings,MusicTrack,MusicRecommendation} from '../../../../packages/shared/music'
+import type {BgmSettings,MusicTrack} from '../../../../packages/shared/music'
+import {api,type ReviewMusicRecommendation} from '../api'
 import './ReviewMusic.css'
 async function json(url:string,options?:RequestInit){const r=await fetch(url,options);const v=await r.json();if(!r.ok)throw Error(v.error||'音乐请求失败');return v}
 export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,clipCount,onApplyAll}: {
  pid:string; cid:string; duration:number; value?:BgmSettings; onChange:(v:BgmSettings)=>void
  visible:boolean; onLibrary:(tracks:MusicTrack[])=>void; clipCount:number; onApplyAll:()=>void
 }){
- const [library,setLibrary]=useState<MusicTrack[]>([]),[recommend,setRecommend]=useState<MusicRecommendation|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState<'ai'|'mine'>('ai')
+ const [library,setLibrary]=useState<MusicTrack[]>([]),[recommend,setRecommend]=useState<ReviewMusicRecommendation|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState<'ai'|'mine'>('ai')
  const [audition, setAudition] = useState<string>()
  const audio = useRef<HTMLAudioElement>(null)
  const request=useRef(0)
  const requested=useRef(false)
- const choose=(track:MusicTrack)=>onChange({
-  enabled:true, trackId:track.id, volume:value?.volume??.2, sourceIn:0, start:0, end:duration,
-  fadeIn:value?.fadeIn??1000, fadeOut:value?.fadeOut??1000, ducking:value?.ducking??true,
- })
- const load=async()=>{
+ const recommendedTracks = recommend?.tracks ?? []
+ const recommendedStart=(track:MusicTrack)=>{
+  const start=recommend?.best?.id===track.id
+   ? Math.round(recommend.best.start_sec*1000)
+   : recommendedTracks.find(item=>item.id===track.id)?.metadata?.chorus_start
+  return typeof start==='number' && start>=0 && start<track.duration ? start : 0
+ }
+ const choose=(track:MusicTrack, fromAI=false)=>{
+  const best=fromAI && recommend?.best?.id===track.id ? recommend.best : undefined
+  onChange({
+   enabled:true, trackId:track.id, volume:best?.volume??value?.volume??.2,
+   sourceIn:fromAI ? recommendedStart(track) : 0, start:0, end:duration,
+   fadeIn:best ? Math.round(best.fade_in*1000) : value?.fadeIn??1000,
+   fadeOut:best ? Math.round(best.fade_out*1000) : value?.fadeOut??1000,
+   ducking:value?.ducking??true,
+  })
+ }
+ const load=async(force=false)=>{
   requested.current=true
   const generation=++request.current
   setBusy(true)
   setError('')
   try {
-   const result=await json(`/api/music/recommend/${pid}/${cid}`,{method:'POST'})
+   const result=await api.recommendMusic(pid,cid,force)
    if(generation===request.current)setRecommend(result)
   } catch(e) {
    if(generation===request.current)setError((e as Error).message)
@@ -32,6 +46,10 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
  }
  useEffect(()=>{
   let active=true
+  setRecommend(null)
+  setBusy(false)
+  setError('')
+  audio.current?.pause()
   void json('/api/music/library').then(tracks=>{
    if(active)setLibrary(tracks)
   }).catch(e=>{if(active)setError(e.message)})
@@ -54,35 +72,40 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
  useEffect(()=>{
   if(visible && !requested.current)void load()
   if(!visible)audio.current?.pause()
- },[visible])
+ },[visible,pid,cid])
  const patch=(patch:Partial<BgmSettings>)=>{if(value)onChange({...value,...patch})}
- const recommendedTracks = recommend?.tracks ?? []
  const tracks = tab==='ai' ? recommendedTracks : library
  const toggleAudition = (track:MusicTrack) => {
   const player = audio.current
   if(!player)return
   if(audition===track.id){player.pause();return}
   player.src=track.url
+  player.load()
+  player.currentTime=tab==='ai' ? recommendedStart(track)/1000 : 0
   setAudition(track.id)
   void player.play().catch(e=>{setAudition(undefined);setError(e.message)})
  }
  return <section hidden={!visible} className="review-music">
-  <div className="row music-heading"><h3>♫ 背景音乐（BGM）</h3><label><input type="checkbox" role="switch" disabled={!value && !library.length} aria-label="启用背景音乐" checked={value?.enabled??false} onChange={e=>value?patch({enabled:e.target.checked}):choose(recommendedTracks[0]??library[0])}/></label></div>
+  <div className="row music-heading"><h3>♫ 背景音乐（BGM）</h3><label><input type="checkbox" role="switch" disabled={!value && !library.length && !recommendedTracks.length} aria-label="启用背景音乐" checked={value?.enabled??false} onChange={e=>value?patch({enabled:e.target.checked}):choose(recommendedTracks[0]??library[0],recommendedTracks.length>0)}/></label></div>
   <div className="music-tabs"><button className={`chip ${tab==='ai'?'on':''}`} onClick={()=>setTab('ai')}>AI 推荐</button><button className={`chip ${tab==='mine'?'on':''}`} onClick={()=>setTab('mine')}>我的音乐</button></div>
-  {tab==='ai'&&<div className="row music-heading"><b>智能推荐（{recommendedTracks.length}）</b><button className="btn btn-sm btn-ghost" disabled={busy} onClick={()=>void load()}>{busy?'推荐中…':'重新推荐'}</button></div>}
+  {tab==='ai'&&<div className="row music-heading"><b>智能推荐（{recommendedTracks.length}）</b><button className="btn btn-sm btn-ghost" disabled={busy} onClick={()=>void load(true)}>{busy?'推荐中…':'重新推荐'}</button></div>}
   {error&&<p className="tiny" role="alert">{error}</p>}
-  <audio ref={audio} preload="none" onPause={()=>setAudition(undefined)} onEnded={()=>setAudition(undefined)}/>
+  <audio ref={audio} preload="none" onPause={e=>{if(e.currentTarget.paused)setAudition(undefined)}} onEnded={()=>setAudition(undefined)}/>
   <div className="music-list">
    {tracks.map((track,index)=><article key={track.id} className={`music-card ${value?.trackId===track.id?'selected':''}`}>
     <span className="music-art" data-color={index%3} aria-hidden="true">♫</span>
     <button className="music-audition" aria-label={`${audition===track.id?'暂停':'试听'} ${track.name}`} onClick={()=>toggleAudition(track)}>{audition===track.id?'Ⅱ':'▶'}</button>
-    <button className="music-track-title" aria-pressed={value?.trackId===track.id && value.enabled} onClick={()=>choose(track)}>
+    <button className="music-track-title" aria-pressed={value?.trackId===track.id && value.enabled} onClick={()=>choose(track,tab==='ai')}>
      <b>{track.name}</b><small>{ms(track.duration)} · {track.mood} · {track.license}</small>
     </button>
-    {tab==='ai'&&index===0&&<span className="music-recommended">推荐</span>}
+    {tab==='ai'&&index===0&&<span className="music-recommended">AI 推荐</span>}
    </article>)}
   </div>
   {tab==='ai'&&recommend&&<p className="music-reason tiny"><b>推荐理由</b> {recommendedTracks.find(track=>track.id===value?.trackId)?.reason??recommend.summary}</p>}
+  {tab==='ai'&&recommend?.mode&&<p className="tiny muted">
+   {recommend.mode==='clap'?'AI 语义推荐':'AI 规则推荐'}
+   {['brief_failed','rerank_failed'].includes(recommend.fallback_reason??'')?' · 模型暂不可用，已使用规则排序':''}
+  </p>}
   {tab==='mine'&&<label className="btn btn-sm btn-secondary">上传音乐<input type="file" accept="audio/*" hidden onChange={async e=>{
    const file=e.target.files?.[0]
    if(!file)return
@@ -107,7 +130,7 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
    <details className="music-advanced"><summary>播放区间</summary><div className="music-inputs">{(['sourceIn','start','end'] as const).map((key,i)=><label key={key}>{['音乐起点','应用开始','应用结束'][i]}（秒）
     <input type="number" min="0" max={(key==='sourceIn'?(selected?.duration??duration):duration)/1000} step=".1" value={+(value[key]/1000).toFixed(2)} onChange={e=>{
      const n=e.target.valueAsNumber*1000
-     if(!Number.isFinite(n)||n<0||(key==='end'&&(n<=value.start||n>duration))||(key==='start'&&n>=value.end))return
+     if(!Number.isFinite(n)||n<0||(key==='sourceIn'&&selected&&n>=selected.duration)||(key==='end'&&(n<=value.start||n>duration))||(key==='start'&&n>=value.end))return
      patch({[key]:n})
     }}/>
    </label>)}</div></details>

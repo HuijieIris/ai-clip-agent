@@ -8,6 +8,7 @@ test('音乐API：真实合成库可读取、LLM引用受限与缓存、上传�
  const script=`
  const {musicRoutes,resolveBgm}=await import(${JSON.stringify(service)});const {projects,UPLOAD_DIR}=await import(${JSON.stringify(store)});
  const assert=(v,m)=>{if(!v)throw Error(m)};
+ musicRoutes.onError((error,c)=>c.json({error:error.message},error.status??500));
  const res=await musicRoutes.request('/library'),library=await res.json();assert(library.length===3,'缺少真实素材');
  assert((await Bun.file(UPLOAD_DIR+'/'+library[0].url.split('/').pop()).arrayBuffer()).byteLength>100000,'没有实际音频');
  projects.put({id:'p',transcript:[{id:'a',start:0,end:3000,text:'机器人正在进入工厂'}],duration:3000,fileName:'test.mp4',brand:{channelId:'technology'},clips:[{id:'c',start:0,end:3000,title:'机器人应用',subtitles:[{id:'a',start:0,end:3000,text:'机器人正在进入工厂'}],operations:[],replacements:[],status:'draft'}]});
@@ -26,6 +27,13 @@ test('音乐API：真实合成库可读取、LLM引用受限与缓存、上传�
  const r=await musicRoutes.request('/recommend/p/c',{method:'POST'});assert(r.ok,await r.text());
  const cached=await(await musicRoutes.request('/recommend/p/c',{method:'POST'})).json();assert(cached.tracks.length===3&&calls===2,'未缓存或候选不实');
  const saved=await(await musicRoutes.request('/recommend/p/c')).json();assert(saved.mode==='rule'&&!saved.stale&&saved.revision===0,'未保存推荐版本');
+ const force = body => musicRoutes.request('/recommend/p/c',{method:'POST',body:JSON.stringify(body)});
+ assert((await force({force:'true'})).status===400,'接受了无效的 force');
+ const refreshed=await (await force({force:true})).json();
+ assert(calls===4&&refreshed.best.id!==cached.best.id&&refreshed.alternatives.length===2,'强制推荐未重算或未替换首选');
+ assert(refreshed.tracks.slice(1).every(track=>track.metadata && 'chorus_start' in track.metadata),'备选缺少副歌起点元数据');
+ const reopened=await (await force({force:false})).json();
+ assert(calls===4&&reopened.best.id===refreshed.best.id,'普通请求未复用更新后的缓存');
  const settings={enabled:true,trackId:library[0].id,volume:.2,sourceIn:0,start:0,end:3000,fadeIn:100,fadeOut:100,ducking:true};assert(resolveBgm(settings,3000)?.file,'无法解析真实素材');
  let rejected=false;try{resolveBgm({...settings,end:9000},3000)}catch{rejected=true}assert(rejected,'未校验范围');
  const bad=new FormData();bad.append('file',new File(['invalid'],'bad.wav'));assert((await musicRoutes.request('/upload',{method:'POST',body:bad})).status===400,'假音频被接受');

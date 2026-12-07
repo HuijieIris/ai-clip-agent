@@ -102,9 +102,10 @@ function getClip(pid: string, cid: string) {
   return { project, clip: viewClip(project, stored) }
 }
 
-function optionalInputs(body: unknown, pid: string, duration: number): MusicInputs {
+function optionalInputs(body: unknown, pid: string, duration: number): MusicInputs & { force?: boolean } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new EditError('推荐请求应为 JSON 对象')
-  const { video_type, frames, scene_cuts_sec } = body as MusicInputs
+  const { video_type, frames, scene_cuts_sec, force } = body as MusicInputs & { force?: boolean }
+  if (force !== undefined && typeof force !== 'boolean') throw new EditError('force 必须为布尔值')
   if (video_type !== undefined && (typeof video_type !== 'string' || video_type.length > 100))
     throw new EditError('视频类型无效')
   const framePrefix = `/files/uploads/frames/${pid}_kf`
@@ -115,7 +116,7 @@ function optionalInputs(body: unknown, pid: string, duration: number): MusicInpu
   if (scene_cuts_sec !== undefined && (!Array.isArray(scene_cuts_sec) || scene_cuts_sec.length > 100 ||
     scene_cuts_sec.some(cut => !Number.isFinite(cut) || cut < 0 || cut > duration / 1000)))
     throw new EditError('镜头切点超出片段范围')
-  return { video_type: video_type?.trim(), frames, scene_cuts_sec }
+  return { video_type: video_type?.trim(), frames, scene_cuts_sec, force }
 }
 
 export async function recommendMusic(pid: string, cid: string, body: unknown = {}) {
@@ -123,7 +124,7 @@ export async function recommendMusic(pid: string, cid: string, body: unknown = {
   const duration = clipDuration(clip)
   const revision = clip.editPlan?.revision ?? 0
   const transcript = clip.subtitles.map(cue => cue.text).join(' ')
-  const features = optionalInputs(body, pid, duration)
+  const { force, ...features } = optionalInputs(body, pid, duration)
   const context: MusicContext = {
     ...features, video_type: features.video_type || project.brand?.channelId || undefined,
     duration, transcript: transcript.slice(0, 24000),
@@ -136,12 +137,10 @@ export async function recommendMusic(pid: string, cid: string, body: unknown = {
   const fingerprint = createHash('sha256').update(JSON.stringify([context, catalog_version, config.base, config.model, !!config.key, process.env.MUSIC_MIN_SCORE])).digest('hex')
   const id = `${pid}:${cid}`
   const saved = recommendations.get(id)
-  // Indexed catalogs must recheck vector availability on each explicit recommendation.
-  if (saved?.fingerprint === fingerprint && saved.revision === revision &&
-      !['brief_failed', 'rerank_failed'].includes(saved.result.fallback_reason ?? '') &&
-      !tracks.some(track => track.metadata.index_status === 'ready'))
+  if (!force && saved?.fingerprint === fingerprint && saved.revision === revision &&
+      !['brief_failed', 'rerank_failed'].includes(saved.result.fallback_reason ?? ''))
     return saved.result
-  const result = await buildMusicRecommendation(context, tracks)
+  const result = await buildMusicRecommendation(context, tracks, force ? saved?.result.best?.id : undefined)
   if ((getClip(pid, cid).clip.editPlan?.revision ?? 0) !== revision || catalogVersion(ensureMusicLibrary()) !== catalog_version)
     throw new EditError('片段或曲库已更新，请重新推荐', 409)
   recommendations.put({ id, revision, catalog_version, fingerprint, created_at: Date.now(), result })

@@ -98,7 +98,7 @@ export function musicSettings(best: MusicBest, duration: number, enabled = true)
     start: 0, end: duration, fadeIn: Math.round(best.fade_in * 1000), fadeOut: Math.round(best.fade_out * 1000), ducking: true }
 }
 
-export async function buildMusicRecommendation(context: MusicContext, tracks: MusicCatalogTrack[]): Promise<ClipMusicRecommendation> {
+export async function buildMusicRecommendation(context: MusicContext, tracks: MusicCatalogTrack[], previousBestId?: string): Promise<ClipMusicRecommendation> {
   const stats = { speechRate: context.speechRate, cutRate: context.cutRate }
   if (!tracks.length) return { ...stats, tracks: [], suitable: false, summary: '曲库为空', mood: '', mode: 'rule',
     best: null, alternatives: [], fallback_to_generate: true, fallback_reason: 'empty_library', brief: null }
@@ -114,7 +114,15 @@ export async function buildMusicRecommendation(context: MusicContext, tracks: Mu
     briefFailed = true
   }
 
-  const rules = rank(tracks, brief)
+  const configuredThreshold = Number(process.env.MUSIC_MIN_SCORE ?? .35)
+  const threshold = Number.isFinite(configuredThreshold) && configuredThreshold >= 0 && configuredThreshold <= 1 ? configuredThreshold : .35
+  const avoidPrevious = (ranked: ReturnType<typeof rank>) =>
+    previousBestId && ranked.some(({ track, score }) => track.id !== previousBestId && score >= threshold)
+      ? ranked.filter(({ track }) => track.id !== previousBestId)
+      : ranked
+  const rankedRules = rank(tracks, brief)
+  const rules = avoidPrevious(rankedRules)
+  let rankedCandidates = rankedRules
   let candidates = rules
   let mode: ClipMusicRecommendation['mode'] = 'rule'
   let fallback_reason = briefFailed ? 'brief_failed' : 'vector_unavailable'
@@ -123,7 +131,8 @@ export async function buildMusicRecommendation(context: MusicContext, tracks: Mu
       const hits = await searchMusicVectors(brief.clap_query_en)
       const ranked = rank(tracks.filter(track => track.metadata.index_status === 'ready'), brief, hits)
       if (ranked.length) {
-        candidates = ranked
+        rankedCandidates = ranked
+        candidates = avoidPrevious(ranked)
         mode = 'clap'
         fallback_reason = ''
       }
@@ -153,12 +162,15 @@ export async function buildMusicRecommendation(context: MusicContext, tracks: Mu
     } catch {
       mode = 'rule'
       candidates = rules
+      rankedCandidates = rankedRules
       fallback_reason = 'rerank_failed'
     }
   }
 
-  const threshold = Number(process.env.MUSIC_MIN_SCORE ?? .35)
-  const fallback_to_generate = modelFallback || candidates[0].score < (Number.isFinite(threshold) && threshold >= 0 && threshold <= 1 ? threshold : .35)
+  if (previousBestId && alternatives.length < 2 && rankedCandidates.length > candidates.length) {
+    alternatives.push({ id: previousBestId, reason: '上一轮首选，可继续使用' })
+  }
+  const fallback_to_generate = modelFallback || candidates[0].score < threshold
   const byId = new Map(tracks.map(track => [track.id, track]))
   return { ...stats, mode, best, alternatives, fallback_to_generate, fallback_reason: fallback_reason || undefined,
     brief, suitable: !fallback_to_generate, summary: best.reason, mood: brief.mood[0] ?? '',

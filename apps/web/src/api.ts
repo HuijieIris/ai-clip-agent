@@ -1,5 +1,6 @@
 export interface PackagingJob {id:string;projectId:string;clipIds:string[];status:'queued'|'processing'|'completed'|'failed';message:string;completed:number;total:number}
 import type {Packaging} from '../../../packages/shared/packaging'
+import type {MusicCatalogMetadata, MusicRecommendation} from '../../../packages/shared/music'
 import type {
   Project, FrameTemplate, Clip, ExportJob, LibraryAsset, UploadedVideo, Health, Highlight,
 } from './types'
@@ -39,8 +40,17 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
+export interface ReviewMusicRecommendation extends MusicRecommendation {
+  tracks: (MusicRecommendation['tracks'][number] & { metadata?: MusicCatalogMetadata })[]
+  mode?: 'rule' | 'clap'
+  best?: { id: string; start_sec: number; volume: number; fade_in: number; fade_out: number } | null
+  fallback_reason?: string
+}
+
 export const api = {
   health: () => request<Health>('/api/health'),
+  recommendMusic: (pid: string, cid: string, force = false) =>
+    request<ReviewMusicRecommendation>(`/api/music/recommend/${encodeURIComponent(pid)}/${encodeURIComponent(cid)}`, json(force ? { force } : {})),
 
   // 上传
   uploadVideo: (file: File) => {
