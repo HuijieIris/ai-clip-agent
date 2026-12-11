@@ -34,9 +34,10 @@ export function ffmpegAvailable(): Promise<boolean> {
   return run('ffprobe', ['-version'], 5000).then((r) => r.code === 0)
 }
 
-export async function probe(file: string): Promise<ProbeResult> {
+export async function probe(file: string, downloadedAudio = false): Promise<ProbeResult> {
   const r = await run('ffprobe', [
     '-v', 'error',
+    ...(downloadedAudio ? ['-protocol_whitelist', 'file', '-format_whitelist', 'mp3,ogg,wav'] : []),
     '-show_entries', 'format=duration:stream=codec_type,width,height,r_frame_rate',
     '-of', 'json',
     file,

@@ -7,6 +7,7 @@ test('音乐API：真实合成库可读取、LLM引用受限与缓存、上传�
  const service=join(import.meta.dir,'../src/music/service.ts'),store=join(import.meta.dir,'../src/store.ts')
  const script=`
  const {musicRoutes,resolveBgm}=await import(${JSON.stringify(service)});const {projects,UPLOAD_DIR}=await import(${JSON.stringify(store)});
+ delete process.env.MOTIONGIT_API_KEY;
  const assert=(v,m)=>{if(!v)throw Error(m)};
  musicRoutes.onError((error,c)=>c.json({error:error.message},error.status??500));
  const res=await musicRoutes.request('/library'),library=await res.json();assert(library.length===3,'缺少真实素材');
@@ -40,7 +41,7 @@ test('音乐API：真实合成库可读取、LLM引用受限与缓存、上传�
  const data=new FormData();data.append('file',new File([await Bun.file(UPLOAD_DIR+'/'+library[0].url.split('/').pop()).arrayBuffer()],'my-track.wav',{type:'audio/wav'}));const upload=await musicRoutes.request('/upload',{method:'POST',body:data}),track=await upload.json();assert(upload.ok&&track.duration>60000&&track.bpm===0,'上传音频不真实');
  mock.stop(true);console.log('ok');
  `
- try{const child=Bun.spawn(['bun','-e',script],{env:{...process.env,APP_DATA_DIR:dir},stdout:'pipe',stderr:'pipe'});const [out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);expect({code,err}).toEqual({code:0,err:''});expect(out).toContain('ok')}finally{rmSync(dir,{recursive:true,force:true})}
+ try{const child=Bun.spawn(['bun','-e',script],{env:{...process.env,APP_DATA_DIR:dir,MUSIC_AUTO_REFILL:"0",MUSIC_AUTO_DISCOVER: "0", MUSIC_LEGACY_FALLBACK:"1"},stdout:'pipe',stderr:'pipe'});const [out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);expect({code,err}).toEqual({code:0,err:''});expect(out).toContain('ok')}finally{rmSync(dir,{recursive:true,force:true})}
 },15000)
 
 test('音频服务降级、重复导入补分析、曲库筛选和删除保留渲染文件', async () => {
@@ -115,7 +116,7 @@ test('音频服务降级、重复导入补分析、曲库筛选和删除保留�
   `
   try {
     const child = Bun.spawn([process.execPath, '-e', script], {
-      env: { ...process.env, APP_DATA_DIR: dir }, stdout: 'pipe', stderr: 'pipe',
+      env: { ...process.env, APP_DATA_DIR: dir, MUSIC_AUTO_REFILL: "0", MUSIC_AUTO_DISCOVER: "0", MUSIC_LEGACY_FALLBACK: "1" }, stdout: 'pipe', stderr: 'pipe',
     })
     const [out, err, code] = await Promise.all([
       new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,

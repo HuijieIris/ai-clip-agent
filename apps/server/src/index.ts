@@ -1,4 +1,6 @@
-import {musicRoutes,resolveBgm,autoMusic} from './music/service'
+import {recordMusicUse} from './music/heat'
+import {scheduleMusicScout} from './music/scout'
+import {musicRoutes,resolveBgm,autoMusic,scheduleMusicSeed} from './music/service'
 import {applyAutoLayout} from './packaging/autolayout'
 import {naturalEdit} from './editing/natural-language'
 import {previewText} from './packaging/preview'
@@ -733,7 +735,9 @@ app.patch('/api/projects/:id/clips/:clipId',async c=>{
 })
 app.post('/api/projects/:id/clips/:clipId/ops',async c=>{
   const body=await c.req.json()
-  return c.json({clip:editClip(c.req.param('id'),c.req.param('clipId'),body)})
+  const clip=editClip(c.req.param('id'),c.req.param('clipId'),body)
+  if(body.type==='packaging'||body.type==='presentation')recordMusicUse(clip.packaging?.bgm,`save:${clip.id}:${clip.packaging?.bgm?.trackId}`)
+  return c.json({clip})
 })
 
 /** 模型规划白名单操作，后端校验并原子执行，沿用编辑快照。 */
@@ -743,7 +747,12 @@ app.route('/api/music',musicRoutes)
 app.get('/api/packaging/fonts',c=>c.json(availableTextFonts()))
 app.post('/api/projects/:id/clips/:clipId/text-preview',async c=>{const b=await c.req.json();if(!Number.isFinite(b.time)||b.time<0)throw new EditError('播放位置无效');return c.json(await previewText(c.req.param('id'),c.req.param('clipId'),b.packaging,b.time))})
 app.get('/api/projects/:id/clips/:clipId/packaging',c=>{const p=projects.get(c.req.param('id')),stored=p?.clips.find(clip=>clip.id===c.req.param('clipId'));if(!p||!stored)throw new EditError('片段不存在',404);const clip=viewClip(p,stored),tpl=templateFor(p);if(!tpl)throw new EditError('模板缺失');return c.json(clip.packaging??defaults(clip,tpl,p.brand?.channelId??null))})
-app.post('/api/projects/:id/clips/:clipId/presentation',async c=>{const b=await c.req.json();return c.json({clip:editClip(c.req.param('id'),c.req.param('clipId'),{...b,type:'presentation'})})})
+app.post('/api/projects/:id/clips/:clipId/presentation',async c=>{
+  const b=await c.req.json()
+  const clip=editClip(c.req.param('id'),c.req.param('clipId'),{...b,type:'presentation'})
+  if(b.packaging)recordMusicUse(clip.packaging?.bgm,`save:${clip.id}:${clip.packaging?.bgm?.trackId}`)
+  return c.json({clip})
+})
 app.post('/api/projects/:id/clips/:clipId/review-copy', async c => {
   const { expectedRevision, start, end } = await c.req.json()
   const pid = c.req.param('id')
@@ -1153,6 +1162,9 @@ async function performExport(jobId: string, withSubtitles: boolean, exportCover:
     coverUrl=outUrl(cn)
   }
   setP({ status: 'completed', progress: 100, fileUrl: outUrl(outName), coverUrl, message: '渲染完成' })
+  const completed = exports_.get(job.id)
+  if (job.purpose !== 'preview' && completed?.runToken === token && completed.status === 'completed')
+    recordMusicUse(clip.packaging?.bgm, `export:${job.id}`)
 }
 
 /** 打包下载 zip（使用系统 zip 命令） */
@@ -1220,6 +1232,10 @@ app.get('*', async (c, next) => {
 // 默认 8788：避开 8787（该端口常被同机其他服务占用，会静默抢走请求）
 const port = Number(process.env.PORT || 8788)
 console.log(`API on http://localhost:${port}  (ai=${aiMode()})`)
+if (import.meta.main) {
+  scheduleMusicSeed()
+  scheduleMusicScout()
+}
 export default {
   port,
   fetch: app.fetch,

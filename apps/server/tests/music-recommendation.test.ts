@@ -64,6 +64,37 @@ test('规则粗排取前五，空标签的 BPM 匹配曲目仍可排首位', asy
   expect(ranked[0]).toHaveLength(5)
 })
 
+test('真歌不足或规则分偏低时，在线补充的曲目参与当前轮精选', async () => {
+  const { ranked } = mock()
+  const refill = async (input: typeof brief) => {
+    expect(input.genre).toEqual(['electronic'])
+    return [track('remote')]
+  }
+  const cold = await buildMusicRecommendation(context, [track('original_pulse')], undefined, refill)
+  expect(cold.best?.id).toBe('remote')
+  process.env.MUSIC_MIN_SCORE = '.9'
+  const weak = Array.from({ length: 5 }, (_, i) => track(`slow${i}`, 20))
+  await buildMusicRecommendation(context, weak, undefined, refill)
+  expect(ranked).toEqual([['remote'], ['remote']])
+})
+
+test('中文口播只对中文歌词适度降权，并按人声类型约束混音音量', async () => {
+  const { ranked } = mock()
+  const chinese = track('a-chinese')
+  chinese.metadata.vocal_type = 'chinese_vocal'
+  const foreign = track('b-foreign')
+  foreign.metadata.vocal_type = 'foreign_or_hum'
+  const instrumental = track('c-instrumental')
+  instrumental.metadata.vocal_type = 'instrumental'
+  const tracks = [chinese, foreign, instrumental]
+  const dense = await buildMusicRecommendation({ ...context, speechRate: 300 }, tracks)
+  expect(ranked[0]).toEqual(['b-foreign', 'c-instrumental', 'a-chinese'])
+  expect(dense.best?.volume).toBe(.18)
+  const slow = await buildMusicRecommendation({ ...context, speechRate: 80 }, tracks)
+  expect(slow.best?.id).toBe('a-chinese')
+  expect(slow.best?.volume).toBe(.15)
+})
+
 test('坏 JSON 和坏 Schema 后第三次成功，只有一首时备选为空', async () => {
   const { seen } = mock({ malformed: true })
   const result = await buildMusicRecommendation(context, [track('only')])

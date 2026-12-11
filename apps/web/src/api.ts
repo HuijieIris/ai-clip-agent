@@ -1,6 +1,6 @@
 export interface PackagingJob {id:string;projectId:string;clipIds:string[];status:'queued'|'processing'|'completed'|'failed';message:string;completed:number;total:number}
 import type {Packaging} from '../../../packages/shared/packaging'
-import type {MusicCatalogMetadata, MusicRecommendation} from '../../../packages/shared/music'
+import type {MusicCatalogMetadata, MusicRecommendation, MusicTrack} from '../../../packages/shared/music'
 import type {
   Project, FrameTemplate, Clip, ExportJob, LibraryAsset, UploadedVideo, Health, Highlight,
 } from './types'
@@ -41,6 +41,7 @@ const json = (body: unknown): RequestInit => ({
 })
 
 export interface ReviewMusicRecommendation extends MusicRecommendation {
+  discovery?: { added: MusicTrack[]; failed: { title: string; reason: string }[] }
   tracks: (MusicRecommendation['tracks'][number] & { metadata?: MusicCatalogMetadata })[]
   mode?: 'rule' | 'clap'
   best?: { id: string; start_sec: number; volume: number; fade_in: number; fade_out: number } | null
@@ -49,8 +50,11 @@ export interface ReviewMusicRecommendation extends MusicRecommendation {
 
 export const api = {
   health: () => request<Health>('/api/health'),
-  recommendMusic: (pid: string, cid: string, force = false) =>
-    request<ReviewMusicRecommendation>(`/api/music/recommend/${encodeURIComponent(pid)}/${encodeURIComponent(cid)}`, json(force ? { force } : {})),
+  recommendMusic: (pid: string, cid: string, force = false, discover = false) =>
+    request<ReviewMusicRecommendation>(`/api/music/recommend/${encodeURIComponent(pid)}/${encodeURIComponent(cid)}`, json({ force, discover })),
+
+  prepareMotionGit: (pid: string, cid: string, trackId: string) =>
+    request<MusicTrack>(`/api/music/recommend/${encodeURIComponent(pid)}/${encodeURIComponent(cid)}/prepare`, json({ trackId })),
 
   // 上传
   uploadVideo: (file: File) => {

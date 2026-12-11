@@ -1,0 +1,506 @@
+[
+  {
+    "title": "After Dark",
+    "artist": "Mr.Kitty",
+    "query": "Mr.Kitty After Dark official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "科技人物宿命、深夜推进",
+    "mood": [
+      "深邃"
+    ],
+    "genre": [
+      "darkwave"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Little Dark Age",
+    "artist": "MGMT",
+    "query": "MGMT Little Dark Age official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "时代变迁、科技史、行业兴衰",
+    "mood": [
+      "冷峻"
+    ],
+    "genre": [
+      "synth-pop"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Way Down We Go",
+    "artist": "KALEO",
+    "query": "KALEO Way Down We Go official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "巨头登场、商业宿命对决",
+    "mood": [
+      "压迫"
+    ],
+    "genre": [
+      "blues rock"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Viva La Vida",
+    "artist": "Coldplay",
+    "query": "Coldplay Viva La Vida official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "巅峰传奇、创业史诗、王者加冕",
+    "mood": [
+      "壮阔"
+    ],
+    "genre": [
+      "string pop"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Daylight",
+    "artist": "David Kushner",
+    "query": "David Kushner Daylight official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "人物叙事、商业沉浮",
+    "mood": [
+      "深沉"
+    ],
+    "genre": [
+      "pop soul"
+    ],
+    "hot_score": 95
+  },
+  {
+    "title": "Past Lives",
+    "artist": "sapientdream",
+    "query": "sapientdream Past Lives official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "时代落幕、人物回望",
+    "mood": [
+      "空灵"
+    ],
+    "genre": [
+      "dream pop"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Unstoppable",
+    "artist": "Sia",
+    "query": "Sia Unstoppable This Is Acting Sia Topic audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "高燃逆袭、突破极限",
+    "mood": [
+      "昂扬"
+    ],
+    "genre": [
+      "pop"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Hall of Fame",
+    "artist": "The Script",
+    "query": "The Script Hall of Fame official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "演讲金句、拼搏高光",
+    "mood": [
+      "励志"
+    ],
+    "genre": [
+      "pop rock"
+    ],
+    "hot_score": 95
+  },
+  {
+    "title": "Counting Stars",
+    "artist": "OneRepublic",
+    "query": "OneRepublic Counting Stars official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "创业激情、轻快推进",
+    "mood": [
+      "积极"
+    ],
+    "genre": [
+      "pop rock"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Sunroof",
+    "artist": "Nicky Youre & dazy",
+    "query": "Nicky Youre & dazy Sunroof official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "阳光 Vlog、开箱、日常",
+    "mood": [
+      "松弛"
+    ],
+    "genre": [
+      "pop"
+    ],
+    "hot_score": 94
+  },
+  {
+    "title": "Good Time",
+    "artist": "Owl City & Carly Rae Jepsen",
+    "query": "Owl City & Carly Rae Jepsen Good Time official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "团队日常、快乐分享",
+    "mood": [
+      "活力"
+    ],
+    "genre": [
+      "dance pop"
+    ],
+    "hot_score": 93
+  },
+  {
+    "title": "See You Again",
+    "artist": "Wiz Khalifa ft. Charlie Puth",
+    "query": "Wiz Khalifa ft. Charlie Puth See You Again official audio",
+    "vocal_type": "foreign_or_hum",
+    "scene": "致敬传奇、告别、情怀",
+    "mood": [
+      "怀念"
+    ],
+    "genre": [
+      "pop rap"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "悬溺",
+    "artist": "葛东琪",
+    "query": "葛东琪 悬溺 葛东琪 Topic 原版",
+    "vocal_type": "chinese_vocal",
+    "scene": "氛围反转、故事名场面",
+    "mood": [
+      "空灵"
+    ],
+    "genre": [
+      "华语流行"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "光亮",
+    "artist": "周深",
+    "query": "周深 光亮 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "大国重器、历史和商业叙事",
+    "mood": [
+      "宏大"
+    ],
+    "genre": [
+      "国风戏腔"
+    ],
+    "hot_score": 95
+  },
+  {
+    "title": "平凡之路",
+    "artist": "朴树",
+    "query": "朴树 平凡之路 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "创业跋涉、公路、人生独白",
+    "mood": [
+      "真诚"
+    ],
+    "genre": [
+      "民谣摇滚"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "起风了",
+    "artist": "买辣椒也用券",
+    "query": "買辣椒也用券 起風了 Topic 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "成长跨度、回望来路、时代记忆",
+    "mood": [
+      "怀旧"
+    ],
+    "genre": [
+      "华语流行"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "New Boy",
+    "artist": "房东的猫",
+    "query": "房东的猫 New Boy 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "新生活、新科技、清新 Vlog",
+    "mood": [
+      "明亮"
+    ],
+    "genre": [
+      "民谣"
+    ],
+    "hot_score": 94
+  },
+  {
+    "title": "想去海边",
+    "artist": "夏日入侵企画",
+    "query": "夏日入侵企画 想去海边 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "青春、户外旅行、轻快日常",
+    "mood": [
+      "自由"
+    ],
+    "genre": [
+      "indie rock"
+    ],
+    "hot_score": 93
+  },
+  {
+    "title": "无名的人",
+    "artist": "毛不易",
+    "query": "毛不易 無名的人 Mao Buyi Topic 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "普通人奋斗、幕后致敬",
+    "mood": [
+      "温情"
+    ],
+    "genre": [
+      "华语抒情"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "我记得",
+    "artist": "赵雷",
+    "query": "趙雷 我記得 署前街少年 official audio",
+    "vocal_type": "chinese_vocal",
+    "scene": "人物回忆、走心叙事",
+    "mood": [
+      "深情"
+    ],
+    "genre": [
+      "民谣"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "若把你",
+    "artist": "Kirsty刘瑾航",
+    "query": "Kirsty刘瑾航 若把你 官方音源",
+    "vocal_type": "chinese_vocal",
+    "scene": "情绪转折、故事切片",
+    "mood": [
+      "清新"
+    ],
+    "genre": [
+      "华语流行"
+    ],
+    "hot_score": 91
+  },
+  {
+    "title": "鲜花",
+    "artist": "回春丹",
+    "query": "回春丹 Young Drug 鲜花 official audio",
+    "vocal_type": "chinese_vocal",
+    "scene": "热血与感染力收尾",
+    "mood": [
+      "热烈"
+    ],
+    "genre": [
+      "indie rock"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Memory Reboot (Slowed)",
+    "artist": "VØJ & Narvent",
+    "query": "VØJ & Narvent Memory Reboot (Slowed) official audio",
+    "vocal_type": "instrumental",
+    "scene": "AI 算力、芯片、硅谷人物",
+    "mood": [
+      "未来感"
+    ],
+    "genre": [
+      "synthwave"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Resonance",
+    "artist": "HOME",
+    "query": "HOME Resonance official audio",
+    "vocal_type": "instrumental",
+    "scene": "复古未来、科技史科普",
+    "mood": [
+      "复古"
+    ],
+    "genre": [
+      "synthwave"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Snowfall",
+    "artist": "Øneheart & Reidenshi",
+    "query": "Øneheart & Reidenshi Snowfall official audio",
+    "vocal_type": "instrumental",
+    "scene": "清醒独白、极简氛围",
+    "mood": [
+      "平静"
+    ],
+    "genre": [
+      "ambient"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Cornfield Chase",
+    "artist": "Hans Zimmer",
+    "query": "Hans Zimmer Cornfield Chase official audio",
+    "vocal_type": "instrumental",
+    "scene": "能源算力、太空科技",
+    "mood": [
+      "宏大"
+    ],
+    "genre": [
+      "cinematic"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Time",
+    "artist": "Hans Zimmer",
+    "query": "Hans Zimmer Time official audio",
+    "vocal_type": "instrumental",
+    "scene": "史诗铺垫、结尾金句",
+    "mood": [
+      "递进"
+    ],
+    "genre": [
+      "cinematic"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Hand Covers Bruise",
+    "artist": "Trent Reznor & Atticus Ross",
+    "query": "Trent Reznor & Atticus Ross Hand Covers Bruise official audio",
+    "vocal_type": "instrumental",
+    "scene": "商业极客、冷峻思考",
+    "mood": [
+      "冷峻"
+    ],
+    "genre": [
+      "ambient score"
+    ],
+    "hot_score": 93
+  },
+  {
+    "title": "Metamorphosis",
+    "artist": "INTERWORLD",
+    "query": "INTERWORLD Metamorphosis official audio",
+    "vocal_type": "instrumental",
+    "scene": "大佬狠话、强卡点",
+    "mood": [
+      "凌厉"
+    ],
+    "genre": [
+      "phonk"
+    ],
+    "hot_score": 98
+  },
+  {
+    "title": "Close Eyes (Slowed)",
+    "artist": "DVRST",
+    "query": "DVRST Close Eyes (Slowed) official audio",
+    "vocal_type": "instrumental",
+    "scene": "高能卡点、强节奏推进",
+    "mood": [
+      "紧张"
+    ],
+    "genre": [
+      "phonk"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Experience",
+    "artist": "Ludovico Einaudi",
+    "query": "Ludovico Einaudi Experience official audio",
+    "vocal_type": "instrumental",
+    "scene": "人物命运转折、情绪递进",
+    "mood": [
+      "深情"
+    ],
+    "genre": [
+      "neoclassical"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Aruarian Dance",
+    "artist": "Nujabes",
+    "query": "Nujabes Aruarian Dance official audio",
+    "vocal_type": "instrumental",
+    "scene": "知识分享、松弛谈话",
+    "mood": [
+      "松弛"
+    ],
+    "genre": [
+      "lofi"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Sunset Lover",
+    "artist": "Petit Biscuit",
+    "query": "Petit Biscuit Sunset Lover official audio",
+    "vocal_type": "instrumental",
+    "scene": "产品展示、质感开场",
+    "mood": [
+      "清新"
+    ],
+    "genre": [
+      "electronic"
+    ],
+    "hot_score": 95
+  },
+  {
+    "title": "In the House, In a Heartbeat",
+    "artist": "John Murphy",
+    "query": "John Murphy In the House, In a Heartbeat official audio",
+    "vocal_type": "instrumental",
+    "scene": "危机逼近、泡沫破裂、悬疑揭秘",
+    "mood": [
+      "焦灼"
+    ],
+    "genre": [
+      "cinematic"
+    ],
+    "hot_score": 96
+  },
+  {
+    "title": "Merry Christmas Mr. Lawrence",
+    "artist": "Ryuichi Sakamoto",
+    "query": "Ryuichi Sakamoto Merry Christmas Mr. Lawrence official audio",
+    "vocal_type": "instrumental",
+    "scene": "东方叙事、情感余韵",
+    "mood": [
+      "克制"
+    ],
+    "genre": [
+      "piano score"
+    ],
+    "hot_score": 97
+  },
+  {
+    "title": "Summer",
+    "artist": "Joe Hisaishi",
+    "query": "Joe Hisaishi Summer official audio",
+    "vocal_type": "instrumental",
+    "scene": "日常科普、轻快叙事",
+    "mood": [
+      "明亮"
+    ],
+    "genre": [
+      "piano score"
+    ],
+    "hot_score": 97
+  }
+]

@@ -9,37 +9,80 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
  visible:boolean; onLibrary:(tracks:MusicTrack[])=>void; clipCount:number; onApplyAll:()=>void
 }){
  const [library,setLibrary]=useState<MusicTrack[]>([]),[recommend,setRecommend]=useState<ReviewMusicRecommendation|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState<'ai'|'mine'>('ai')
+ const [preparing,setPreparing]=useState(false)
  const [audition, setAudition] = useState<string>()
  const audio = useRef<HTMLAudioElement>(null)
  const request=useRef(0)
  const requested=useRef(false)
+ const latest=useRef({pid,cid,value,onChange})
+ latest.current={pid,cid,value,onChange}
  const recommendedTracks = recommend?.tracks ?? []
- const recommendedStart=(track:MusicTrack)=>{
-  const start=recommend?.best?.id===track.id
-   ? Math.round(recommend.best.start_sec*1000)
-   : recommendedTracks.find(item=>item.id===track.id)?.metadata?.chorus_start
+ const firstLocal=recommendedTracks.find(track=>!track.id.startsWith('motiongit_'))??library[0]
+ const recommendedStart=(track:MusicTrack, result=recommend)=>{
+  const start=result?.best?.id===track.id
+   ? Math.round(result.best.start_sec*1000)
+   : result?.tracks.find(item=>item.id===track.id)?.metadata?.chorus_start
   return typeof start==='number' && start>=0 && start<track.duration ? start : 0
  }
- const choose=(track:MusicTrack, fromAI=false)=>{
-  const best=fromAI && recommend?.best?.id===track.id ? recommend.best : undefined
+ const choose=(track:MusicTrack, result:ReviewMusicRecommendation|null=null)=>{
+  const best=result?.best?.id===track.id ? result.best : undefined
+  const {value,onChange}=latest.current
   onChange({
    enabled:true, trackId:track.id, volume:best?.volume??value?.volume??.2,
-   sourceIn:fromAI ? recommendedStart(track) : 0, start:0, end:duration,
+   sourceIn:result ? recommendedStart(track,result) : 0, start:0, end:duration,
    fadeIn:best ? Math.round(best.fade_in*1000) : value?.fadeIn??1000,
    fadeOut:best ? Math.round(best.fade_out*1000) : value?.fadeOut??1000,
    ducking:value?.ducking??true,
   })
  }
- const load=async(force=false)=>{
+ const selectTrack=async(track:MusicTrack)=>{
+  if(!track.id.startsWith('motiongit_')){
+   choose(track,tab==='ai'?recommend:null)
+   return
+  }
+  setPreparing(true)
+  setError('')
+  const generation=request.current
+  try {
+   const imported=await api.prepareMotionGit(pid,cid,track.id)
+   if(generation!==request.current || latest.current.pid!==pid || latest.current.cid!==cid)return
+   setLibrary(tracks=>[...tracks.filter(item=>item.id!==imported.id),imported])
+   const selectedResult=recommend ? {
+    ...recommend,
+    best:recommend.best?.id===track.id ? {...recommend.best,id:imported.id} : recommend.best,
+    tracks:recommend.tracks.map(item=>item.id===track.id ? {...item,...imported} : item),
+   } : null
+   setRecommend(selectedResult)
+   choose(imported,selectedResult)
+  } catch(e) {
+   if(generation===request.current)setError((e as Error).message)
+  } finally {
+   if(generation===request.current)setPreparing(false)
+  }
+ }
+ const [discoveryMessage,setDiscoveryMessage]=useState('')
+ const load=async(force=false,discover=false)=>{
   requested.current=true
   const generation=++request.current
   setBusy(true)
   setError('')
+  setDiscoveryMessage(discover?'AI 正在找新歌…':'')
   try {
-   const result=await api.recommendMusic(pid,cid,force)
-   if(generation===request.current)setRecommend(result)
+   const result=await api.recommendMusic(pid,cid,force,discover)
+   if(generation!==request.current || latest.current.pid!==pid || latest.current.cid!==cid)return
+   setRecommend(result)
+   if(result.discovery){
+    const added=result.discovery.added
+    setLibrary(tracks=>[...tracks.filter(track=>!added.some(item=>item.id===track.id)),...added])
+    setDiscoveryMessage(added.length ? `已入库 ${added.length} 首新歌` : result.discovery.failed[0]?.reason || '暂无可入库的新歌')
+   } else setDiscoveryMessage('')
+   const track=result.tracks.find(item=>!item.id.startsWith('motiongit_'))
+   const current=latest.current.value?.trackId
+   if(track && !track.id.startsWith('original_') && (!current || current.startsWith('original_'))) {
+    choose(track,result)
+   }
   } catch(e) {
-   if(generation===request.current)setError((e as Error).message)
+   if(generation===request.current){setDiscoveryMessage('');setError((e as Error).message)}
   } finally {
    if(generation===request.current)setBusy(false)
   }
@@ -47,7 +90,9 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
  useEffect(()=>{
   let active=true
   setRecommend(null)
+  setDiscoveryMessage('')
   setBusy(false)
+  setPreparing(false)
   setError('')
   audio.current?.pause()
   void json('/api/music/library').then(tracks=>{
@@ -65,7 +110,7 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
   }).catch(() => {})
   return () => { active = false }
  }, [trackId, library])
- const selected = library.find(track => track.id === trackId) ?? (savedTrack?.id === trackId ? savedTrack : undefined)
+ const selected = library.find(track => track.id === trackId) ?? recommendedTracks.find(track => track.id === trackId) ?? (savedTrack?.id === trackId ? savedTrack : undefined)
  useEffect(() => {
   onLibrary(selected && !library.some(track => track.id === selected.id) ? [...library, selected] : library)
  }, [library, selected, onLibrary])
@@ -86,22 +131,22 @@ export function ReviewMusic({pid,cid,duration,value,onChange,visible,onLibrary,c
   void player.play().catch(e=>{setAudition(undefined);setError(e.message)})
  }
  return <section hidden={!visible} className="review-music">
-  <div className="row music-heading"><h3>♫ 背景音乐（BGM）</h3><label><input type="checkbox" role="switch" disabled={!value && !library.length && !recommendedTracks.length} aria-label="启用背景音乐" checked={value?.enabled??false} onChange={e=>value?patch({enabled:e.target.checked}):choose(recommendedTracks[0]??library[0],recommendedTracks.length>0)}/></label></div>
+  <div className="row music-heading"><h3>♫ 背景音乐（BGM）</h3><label><input type="checkbox" role="switch" disabled={preparing||(!value && !firstLocal)} aria-label="启用背景音乐" checked={value?.enabled??false} onChange={e=>value?patch({enabled:e.target.checked}):choose(firstLocal,recommend)}/></label></div>
   <div className="music-tabs"><button className={`chip ${tab==='ai'?'on':''}`} onClick={()=>setTab('ai')}>AI 推荐</button><button className={`chip ${tab==='mine'?'on':''}`} onClick={()=>setTab('mine')}>我的音乐</button></div>
-  {tab==='ai'&&<div className="row music-heading"><b>智能推荐（{recommendedTracks.length}）</b><button className="btn btn-sm btn-ghost" disabled={busy} onClick={()=>void load(true)}>{busy?'推荐中…':'重新推荐'}</button></div>}
+  {tab==='ai'&&<div className="row music-heading"><b>智能推荐（{recommendedTracks.length}）</b><button className="btn btn-sm btn-ghost" disabled={busy||preparing} onClick={()=>void load(true)}>{busy?'推荐中…':'重新推荐'}</button><button className="btn btn-sm btn-ghost" disabled={busy||preparing} onClick={()=>void load(true,true)}>AI 找新歌</button></div>}
+  {discoveryMessage&&<p className="tiny muted" role="status">{discoveryMessage}</p>}
   {error&&<p className="tiny" role="alert">{error}</p>}
   <audio ref={audio} preload="none" onPause={e=>{if(e.currentTarget.paused)setAudition(undefined)}} onEnded={()=>setAudition(undefined)}/>
   <div className="music-list">
    {tracks.map((track,index)=><article key={track.id} className={`music-card ${value?.trackId===track.id?'selected':''}`}>
     <span className="music-art" data-color={index%3} aria-hidden="true">♫</span>
     <button className="music-audition" aria-label={`${audition===track.id?'暂停':'试听'} ${track.name}`} onClick={()=>toggleAudition(track)}>{audition===track.id?'Ⅱ':'▶'}</button>
-    <button className="music-track-title" aria-pressed={value?.trackId===track.id && value.enabled} onClick={()=>choose(track,tab==='ai')}>
-     <b>{track.name}</b><small>{ms(track.duration)} · {track.mood} · {track.license}</small>
+    <button className="music-track-title" aria-pressed={value?.trackId===track.id && value.enabled} disabled={preparing} onClick={()=>void selectTrack(track)}>
+     <b>{track.name}</b><small>{ms(track.duration)} · {track.source==='MotionGit'?'MotionGit':'本地曲库'} · {track.mood} · {track.license}</small>
     </button>
     {tab==='ai'&&index===0&&<span className="music-recommended">AI 推荐</span>}
    </article>)}
   </div>
-  {tab==='ai'&&recommend&&<p className="music-reason tiny"><b>推荐理由</b> {recommendedTracks.find(track=>track.id===value?.trackId)?.reason??recommend.summary}</p>}
   {tab==='ai'&&recommend?.mode&&<p className="tiny muted">
    {recommend.mode==='clap'?'AI 语义推荐':'AI 规则推荐'}
    {['brief_failed','rerank_failed'].includes(recommend.fallback_reason??'')?' · 模型暂不可用，已使用规则排序':''}

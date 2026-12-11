@@ -25,3 +25,7 @@ apps/server/data/backups/
 /data/music_models/
 /services/audio-ai/.venv/
 /services/audio-ai/__pycache__/
+
+# Local render references
+/docs/design/autoframe-*-preview.jpg
+/docs/design/news-*-layout-v2.jpg

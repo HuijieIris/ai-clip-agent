@@ -72,7 +72,7 @@ test('一键套框真实闭环：窗口检测、字幕标题封面自动生成�
  assert(projects.get('p').clips.find(clip=>clip.id==='c').packaging.bgm.trackId==='original_pulse','手动选曲未保存');
  mock.stop(true);console.log('RESULT:'+JSON.stringify({file:j.fileUrl,cover:j.coverUrl}));`
     const child = Bun.spawn([process.execPath, '-e', script], {
-      env: { ...process.env, APP_DATA_DIR: dir },
+      env: { ...process.env, APP_DATA_DIR: dir, MUSIC_AUTO_REFILL: "0", MUSIC_AUTO_DISCOVER: "0", MUSIC_LEGACY_FALLBACK: "1" },
       stdout: 'pipe',
       stderr: 'pipe',
     })

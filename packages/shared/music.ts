@@ -2,7 +2,11 @@ export interface MusicTrack { id:string; name:string; url:string; duration:numbe
 export interface BgmSettings { enabled:boolean; trackId:string; volume:number; sourceIn:number; start:number; end:number; fadeIn:number; fadeOut:number; ducking:boolean }
 export interface MusicRecommendation { tracks:(MusicTrack & {reason:string})[]; suitable:boolean; summary:string; mood:string; speechRate:number; cutRate:number }
 
+export type VocalType = 'instrumental' | 'foreign_or_hum' | 'chinese_vocal'
+
 export interface MusicCatalogMetadata {
+  vocal_type?: VocalType
+  scene?: string
   title: string
   artist: string | null
   source: 'builtin' | 'user'
